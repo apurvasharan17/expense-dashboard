@@ -5,6 +5,8 @@ import ExpensesPage from "./pages/ExpensesPage"
 import NegotiationsPage from "./pages/NegotiationsPage"
 import AnalyticsPage from "./pages/AnalyticsPage"
 import AIInsightsPage from "./pages/AIInsightsPage"
+import SettingsPage from "./pages/SettingsPage"
+import LoginPage from "./pages/LoginPage"
 import {
   fetchExpenses,
   createExpense,
@@ -16,20 +18,40 @@ function App() {
   const [activePage, setActivePage] = useState("Dashboard")
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(null)
 
-  // Fetch expenses from backend on app load
   useEffect(() => {
-    const loadExpenses = async () => {
-      try {
-        const data = await fetchExpenses()
-        setExpenses(data)
-      } catch (err) {
-        console.error("Failed to fetch expenses", err)
-      }
-      setLoading(false)
+    const savedUser = localStorage.getItem("user")
+    if (savedUser) {
+      setUser(JSON.parse(savedUser))
     }
-    loadExpenses()
+    setLoading(false)
   }, [])
+
+  useEffect(() => {
+    if (user) loadExpenses()
+  }, [user])
+
+  const loadExpenses = async () => {
+    try {
+      const data = await fetchExpenses()
+      setExpenses(data)
+    } catch (err) {
+      console.error("Failed to fetch expenses", err)
+    }
+  }
+
+  const handleLogin = (userData) => {
+    setUser(userData)
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem("token")
+    localStorage.removeItem("user")
+    setUser(null)
+    setExpenses([])
+    setActivePage("Dashboard")
+  }
 
   const addExpense = async (newExpense) => {
     try {
@@ -68,9 +90,18 @@ function App() {
     )
   }
 
+  if (!user) {
+    return <LoginPage onLogin={handleLogin} />
+  }
+
   return (
     <div className="flex bg-gray-950 min-h-screen text-white">
-      <Sidebar activePage={activePage} setActivePage={setActivePage} />
+      <Sidebar
+        activePage={activePage}
+        setActivePage={setActivePage}
+        user={user}
+        onLogout={handleLogout}
+      />
       <main className="flex-1 p-8 overflow-y-auto">
         {activePage === "Dashboard" && <Dashboard expenses={expenses} />}
         {activePage === "Expenses" && (
@@ -84,9 +115,7 @@ function App() {
         {activePage === "Negotiations" && <NegotiationsPage />}
         {activePage === "Analytics" && <AnalyticsPage expenses={expenses} />}
         {activePage === "AI Insights" && <AIInsightsPage expenses={expenses} />}
-        {!["Dashboard", "Expenses", "Negotiations", "Analytics", "AI Insights"].includes(activePage) && (
-          <h1 className="text-3xl font-bold">{activePage} — Coming Soon</h1>
-        )}
+        {activePage === "Settings" && <SettingsPage />}
       </main>
     </div>
   )
